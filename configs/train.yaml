@@ -1,0 +1,51 @@
+seed: 31
+data:
+  format: uavsar_mlc
+  manifest: manifests/train.txt
+  patch_size: 64
+  stride: 32
+  max_patches_per_scene: 4096
+  hpd_epsilon: 1.0e-06
+  source_split: uavsar_train
+  preprocessing_threads: 1
+validation:
+  enabled: true
+  manifest: manifests/validation.txt
+  patch_list: manifests/validation.json
+  patch_size: 64
+  stride: 64
+  max_patches_per_scene: 32
+  interval: 5000
+  batch_size: 8
+  seed: 1031
+target_representation:
+  version: trace_normalized_log_shape_plus_log_span_v1
+  quantiles: [0.001, 0.999]
+model:
+  architecture: operator_conditioned_v3
+  prediction_type: v
+  base_channels: 128
+diffusion:
+  prediction_type: v
+  timesteps: 1000
+  beta_start: 0.0001
+  beta_end: 0.02
+conditioning:
+  modes: [SP-HH, SP-VV, DP-HH/HV, DP-HH/VV, DP-HV/VV, CP-RH]
+  normalization: per_mode
+  noise_power: 0.01
+  num_looks: 4
+  epsilon: 1.0e-06
+  clip: 5.0
+  statistics_seed: 3032
+  statistics_manifest: manifests/train.txt
+training:
+  steps: 95000
+  batch_size: 8
+  learning_rate: 0.0001
+  device: auto
+  mixed_precision: true
+  mode_batching: all_modes_per_update
+  checkpoint_every: 0
+  log_every: 100
+checkpoint: outputs/train/best.pt
