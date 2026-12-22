@@ -75,7 +75,9 @@ Specifying `--config`, `--data-root` or a training `--resume` path also selects 
 
 [weights/cwg_diff.pt](weights/cwg_diff.pt) contains the shared model selected at update 95,000 by the original six-mode validation ranking (NMSE, PSNR, SSIM and AIRM-MD). The file includes training-derived normalization, physical clipping bounds and metric constants. It excludes optimizer, scaler and random generator states. Use it for evaluation only.
 
-This release reproduces **UOCD v1**. The ten scale–shape channels and nine row-space projector channels are all standardized per mode and clipped. A projector constant within one mode is centered in this procedure. The sampler uses the observation operator directly in the complex Wishart correction.
+Training and evaluation use the same UOCD encoder. Per-mode standardization and clipping apply only to the first ten scale–shape channels. The nine row-space projector channels pass through unchanged. The sampler uses the observation operator directly in the complex Wishart correction.
+
+The bundled checkpoint was trained with all 19 channels standardized. Loading it here applies the current preprocessing, so predictions may differ from the original evaluation. For matched training and inference, use a checkpoint trained with the current encoder.
 
 SHA-256: `fe977ce6fd7cee1b0a50ea70fc0dd21a23931460152ad31c40d4b6d4e18c5627`
 
