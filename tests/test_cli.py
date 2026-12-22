@@ -58,7 +58,7 @@ def test_cli_roundtrip(tmp_path):
     invoke("train", cfg)
     state = torch.load(weight, map_location="cpu", weights_only=True)
     assert state["training"]["steps"] == 1
-    assert state["conditioning"]["encoding_version"].endswith("row_projector_v1")
+    assert state["conditioning"]["encoding_version"].endswith("raw_projector")
     cfg = yaml.safe_load((ROOT / "configs/test.yaml").read_text())
     cfg["common"]["input"].pop("patch_list")
     cfg["common"]["input"].update(manifest=test, patch_size=8, stride=8)
@@ -74,7 +74,7 @@ def test_cli_roundtrip(tmp_path):
 
 
 def test_bundled_inputs(monkeypatch):
-    """A clean checkout uses one training image and the selected v1 network."""
+    """A clean checkout uses one training image and the bundled network."""
     from cwg_diff import cli, checks
     from cwg_diff.data.c3_dataset import load_c3
 
@@ -96,7 +96,7 @@ def test_bundled_inputs(monkeypatch):
     args = cli.options("test")
     cfg = yaml.safe_load(Path("configs/test.yaml").read_text())
     cli.test_config(cfg, args, Path("datasets"), {})
-    assert cfg["common"]["input_c3"] == "datasets/sample.tif"
+    assert Path(cfg["common"]["input_c3"]).as_posix() == "datasets/sample.tif"
     assert cfg["common"]["num_samples"] == 1
     assert [e["mode"] for e in cfg["experiments"]] == ["CP-RH"]
     checks.check_test(cfg)
