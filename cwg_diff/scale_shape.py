@@ -25,9 +25,14 @@ SCALE_SHAPE_TARGET_CHANNELS = 10
 PROJECTOR_CHANNELS = 9
 SCALE_SHAPE_CONDITION_CHANNELS = 19
 SCALE_SHAPE_TARGET_VERSION = "trace_normalized_log_shape_plus_log_span_v1"
-SCALE_SHAPE_CONDITION_VERSION = (
-    "trace_normalized_lift_plus_log_span_row_projector_v1"
-)
+SCALE_SHAPE_CONDITION_VERSION = "trace_normalized_lift_plus_log_span_raw_projector"
+# Historical checkpoint tags describe the stored statistics only.
+# They never select a different encoder.
+SCALE_SHAPE_CONDITION_VERSIONS = frozenset({
+    SCALE_SHAPE_CONDITION_VERSION,
+    "trace_normalized_lift_plus_log_span_row_projector_v1",
+    "trace_normalized_lift_plus_log_span_raw_projector_v2",
+})
 
 
 def _validate_training_source(source_split: str) -> None:
@@ -315,8 +320,9 @@ class ScaleShapeConditionStandardizer:
             raise ValueError("condition epsilon must be finite and positive")
 
     def encode(self, condition: Tensor) -> Tensor:
-        normalized = (condition - self.mean.to(condition)) / self.std.to(condition)
-        return normalized.clamp(min=-self.clip, max=self.clip)
+        normalized = (condition[:, :10] - self.mean[:, :10].to(condition)) / self.std[:, :10].to(condition)
+        normalized = normalized.clamp(min=-self.clip, max=self.clip)
+        return torch.cat((normalized, condition[:, 10:]), dim=1)
 
     def state_dict(self) -> dict[str, object]:
         return {
@@ -333,7 +339,7 @@ class ScaleShapeConditionStandardizer:
         cls, state: dict[str, object]
     ) -> "ScaleShapeConditionStandardizer":
         version = str(state.get("encoding_version", ""))
-        if version != SCALE_SHAPE_CONDITION_VERSION:
+        if version not in SCALE_SHAPE_CONDITION_VERSIONS:
             raise ValueError(f"unsupported condition encoding version: {version!r}")
         return cls(
             mean=torch.as_tensor(state["mean"]),

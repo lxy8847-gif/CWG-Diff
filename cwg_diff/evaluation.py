@@ -34,7 +34,7 @@ from cwg_diff.metrics.polsar_metrics import (
 )
 from cwg_diff.outputs import save_ensemble
 from cwg_diff.physics.wishart import simulate_wishart_observation
-from cwg_diff.scale_shape import SCALE_SHAPE_CONDITION_VERSION, SCALE_SHAPE_TARGET_VERSION
+from cwg_diff.scale_shape import SCALE_SHAPE_CONDITION_VERSIONS, SCALE_SHAPE_TARGET_VERSION
 from cwg_diff.visualization.pauli_rgb import save_pauli_visualizations
 
 
@@ -96,16 +96,14 @@ def reconstruct(config: dict[str, Any]) -> Path:
     )
     metric_protocol = base._validated_metric_protocol(config, checkpoint)
     conditioning = checkpoint.get("conditioning")
-    if not isinstance(conditioning, dict) or conditioning.get(
-        "encoding_version"
-    ) not in {ENCODING_VERSION, SCALE_SHAPE_CONDITION_VERSION}:
+    if not isinstance(conditioning, dict):
         raise ValueError("checkpoint lacks valid CWG-Diff metadata")
-    expected_condition_version = (
-        SCALE_SHAPE_CONDITION_VERSION
+    allowed_versions = (
+        SCALE_SHAPE_CONDITION_VERSIONS
         if target_representation["version"] == SCALE_SHAPE_TARGET_VERSION
-        else ENCODING_VERSION
+        else {ENCODING_VERSION}
     )
-    if conditioning["encoding_version"] != expected_condition_version:
+    if conditioning.get("encoding_version") not in allowed_versions:
         raise ValueError(
             "checkpoint target and condition representations are incompatible"
         )

@@ -25,6 +25,7 @@ from cwg_diff.models.cond_unet import (
 from cwg_diff.physics.observation import preset_operator
 from cwg_diff.scale_shape import (
     SCALE_SHAPE_CONDITION_VERSION,
+    SCALE_SHAPE_CONDITION_VERSIONS,
     SCALE_SHAPE_TARGET_CHANNELS,
     SCALE_SHAPE_TARGET_VERSION,
     ScaleShapeConditionStandardizer,
@@ -241,11 +242,17 @@ def _conditioning_config(
 def _condition_standardizer_from_state(
     state: dict[str, object], conditioning: dict[str, Any]
 ) -> OperatorConditionStandardizer:
-    loader = (
-        ScaleShapeConditionStandardizer.from_state_dict
-        if conditioning["encoding_version"] == SCALE_SHAPE_CONDITION_VERSION
-        else ConditionStandardizer.from_state_dict
-    )
+    version = conditioning["encoding_version"]
+
+    def loader(saved):
+        if version in SCALE_SHAPE_CONDITION_VERSIONS:
+            if saved.get("encoding_version") != version:
+                raise ValueError("checkpoint and condition statistics encoding versions differ")
+            return ScaleShapeConditionStandardizer.from_state_dict(saved)
+        if version != ENCODING_VERSION:
+            raise ValueError(f"unsupported condition encoding version: {version!r}")
+        return ConditionStandardizer.from_state_dict(saved)
+
     if conditioning.get("normalization", "shared") == "per_mode":
         return ModeSpecificConditionStandardizer.from_state_dict(
             state,
